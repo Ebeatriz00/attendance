@@ -1,7 +1,9 @@
+import { and, eq, isNull, like, lt } from 'drizzle-orm'
 import { checkIn, checkOut, type Position, type Site } from '../../domain/attendance.js'
+import { toLocal } from '../../domain/localTime.js'
 import { hashPassword } from '../auth/password.js'
 import type { Database } from './client.js'
-import { shifts, sites, users, type Role } from './schema.js'
+import { shifts, sites, users, type Role, type SiteRow } from './schema.js'
 
 export const DEMO_PASSWORD = 'Demo123!'
 const HISTORY_DAYS = 14
@@ -40,8 +42,11 @@ const workers = [
 ] as const
 
 export async function seed(db: Database, now: Date) {
-  if (await db.query.users.findFirst()) return
+  if (!(await db.query.users.findFirst())) await seedStaff(db)
+  await seedShifts(db, now)
+}
 
+async function seedStaff(db: Database) {
   const passwordHash = await hashPassword(DEMO_PASSWORD)
   const insertedSites = await db.insert(sites).values(demoSites).returning()
   const user = (email: string, fullName: string, role: Role, siteId: string | null = null) => ({
@@ -52,7 +57,7 @@ export async function seed(db: Database, now: Date) {
     siteId,
   })
 
-  const staff = await db
+  await db
     .insert(users)
     .values([
       user('admin@demo.com', 'Ana Torres', 'admin'),
@@ -66,52 +71,67 @@ export async function seed(db: Database, now: Date) {
         ),
       ),
     ])
-    .returning()
-
-  const random = mulberry32(42)
-  const rows = staff
-    .filter((u) => u.role === 'worker' && u.email !== 'user@demo.com')
-    .flatMap((worker) => {
-      const siteRow = insertedSites.find((s) => s.id === worker.siteId)!
-      const site: Site = { ...siteRow, shiftStart: `${siteRow.shiftStart}` }
-      return Array.from({ length: HISTORY_DAYS }, (_, back) => back)
-        .filter((back) => random() > 0.08 && !isWeekend(daysAgo(now, back)))
-        .map((back) =>
-          simulateShift(site, siteRow.id, worker.id, daysAgo(now, back), back === 0, random),
-        )
-    })
-
-  if (rows.length > 0) await db.insert(shifts).values(rows)
 }
 
-function simulateShift(
-  site: Site,
-  siteId: string,
-  userId: string,
-  day: Date,
-  isToday: boolean,
-  random: () => number,
-) {
+async function seedShifts(db: Database, now: Date) {
+  const staff = await db.query.users.findMany({
+    where: like(users.email, 'worker%@demo.com'),
+    with: { site: true },
+  })
+  const rows = staff.flatMap(({ id, email, site }) =>
+    site
+      ? Array.from({ length: HISTORY_DAYS }, (_, back) =>
+          simulateShift(site, id, email, daysAgo(now, back), now),
+        ).filter((shift) => shift !== null)
+      : [],
+  )
+  if (rows.length > 0) await db.insert(shifts).values(rows).onConflictDoNothing()
+
+  for (const row of rows.filter(({ checkOutAt }) => checkOutAt))
+    await db
+      .update(shifts)
+      .set({
+        checkOutAt: row.checkOutAt,
+        checkOutLatitude: row.checkOutLatitude,
+        checkOutLongitude: row.checkOutLongitude,
+        checkOutDistanceMeters: row.checkOutDistanceMeters,
+      })
+      .where(
+        and(
+          eq(shifts.userId, row.userId),
+          eq(shifts.workDate, row.workDate),
+          lt(shifts.checkInAt, row.checkOutAt!),
+          isNull(shifts.checkOutAt),
+        ),
+      )
+}
+
+function simulateShift(site: SiteRow, userId: string, email: string, day: Date, now: Date) {
+  const random = mulberry32(seedOf(`${email} ${toLocal(day).date}`))
   const [hours, minutes] = site.shiftStart.split(':').map(Number)
+  const attends = random() > 0.08
   const arrival = limaTime(day, hours, minutes - 15 + Math.floor(random() * 35))
-  const inside = random() > 0.1
-  const position = jitter(site, inside, random)
+  const position = jitter(site, random() > 0.1, random)
   const exit = jitter(site, true, random)
+  const leaving = new Date(arrival.getTime() + (8.5 + random()) * 3_600_000)
+  if (!attends || arrival > now) return null
+
   const checkedIn = checkIn(site, position, arrival, null)
-  const shift = isToday
-    ? checkedIn
-    : checkOut(site, exit, new Date(arrival.getTime() + (8.5 + random()) * 3_600_000), checkedIn)
+  const shift = leaving > now ? checkedIn : checkOut(site, exit, leaving, checkedIn)
 
   return {
     ...shift,
     userId,
-    siteId,
+    siteId: site.id,
     checkInLatitude: position.latitude,
     checkInLongitude: position.longitude,
     checkOutLatitude: shift.checkOutAt ? exit.latitude : null,
     checkOutLongitude: shift.checkOutAt ? exit.longitude : null,
   }
 }
+
+const seedOf = (text: string) =>
+  [...text].reduce((hash, char) => Math.imul(hash ^ char.charCodeAt(0), 16_777_619), 2_166_136_261)
 
 const jitter = (site: Site, inside: boolean, random: () => number): Position => {
   const offset = inside ? 0.0005 : 0.02
@@ -123,9 +143,6 @@ const jitter = (site: Site, inside: boolean, random: () => number): Position => 
 }
 
 const daysAgo = (now: Date, days: number) => new Date(now.getTime() - days * 86_400_000)
-const isWeekend = (day: Date) =>
-  [0, 6].includes(new Date(day.getTime() - 5 * 3_600_000).getUTCDay())
-
 const limaTime = (day: Date, hours: number, minutes: number) => {
   const local = new Date(day.getTime() - 5 * 3_600_000)
   return new Date(

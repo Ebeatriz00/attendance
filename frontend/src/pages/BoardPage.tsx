@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { BoardTable } from '../features/supervision/BoardTable'
-import { SummaryTiles } from '../features/supervision/SummaryTiles'
-import { useBoard, useSites } from '../features/supervision/api'
+import { useSites } from '../features/attendance/api'
+import { formatLongDate, todayInLima } from '../features/attendance/time'
+import { useBoard } from '../features/supervision/api'
+import { DayBoard } from '../features/supervision/DayBoard'
 import { PageHeader } from '../shared/ui/PageHeader'
 import { QueryState } from '../shared/ui/QueryState'
 import { Select } from '../shared/ui/Select'
@@ -15,7 +16,11 @@ export function BoardPage() {
     <>
       <PageHeader
         title="Asistencia de hoy"
-        description="Se actualiza cada minuto."
+        description={
+          <span className="inline-block first-letter:capitalize">
+            {formatLongDate(todayInLima())}
+          </span>
+        }
         actions={
           <Select
             label="Sede"
@@ -28,12 +33,16 @@ export function BoardPage() {
           />
         }
       />
-      <QueryState query={board}>
-        {(data) => (
-          <div className="flex flex-col gap-6">
-            <SummaryTiles summary={data.summary} />
-            <BoardTable rows={data.rows} />
-          </div>
+      <QueryState query={sites}>
+        {(siteList) => (
+          <QueryState query={board}>
+            {(data) => (
+              <DayBoard
+                board={data}
+                sites={siteId ? siteList.filter(({ id }) => id === siteId) : siteList}
+              />
+            )}
+          </QueryState>
         )}
       </QueryState>
     </>

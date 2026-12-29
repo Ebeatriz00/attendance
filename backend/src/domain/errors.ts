@@ -2,7 +2,7 @@ export class DomainError extends Error {}
 
 export class NotFoundError extends Error {
   constructor(resource: string) {
-    super(`${resource} was not found.`)
+    super(`No se encontró ${resource}.`)
   }
 }
 

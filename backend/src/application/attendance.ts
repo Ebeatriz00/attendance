@@ -11,8 +11,8 @@ const HISTORY_LIMIT = 30
 
 export async function mark(deps: Deps, userId: string, position: Position) {
   const user = await findUser(deps, { id: userId })
-  if (!user) throw new NotFoundError('User')
-  if (!user.site) throw new DomainError('You are not assigned to a site.')
+  if (!user) throw new NotFoundError('el usuario')
+  if (!user.site) throw new DomainError('No tienes una sede asignada.')
 
   const now = deps.now()
   const site = toSite(user.site)
@@ -41,7 +41,7 @@ export async function mark(deps: Deps, userId: string, position: Position) {
     .set({ ...shift, checkOutLatitude: position.latitude, checkOutLongitude: position.longitude })
     .where(and(eq(shifts.id, today.id), isNull(shifts.checkOutAt)))
     .returning()
-  if (!row) throw new ConflictError('The shift was closed by another request.')
+  if (!row) throw new ConflictError('La jornada ya se cerró desde otra solicitud.')
 
   return { action: 'check_out' as const, shift: toShiftResponse(row) }
 }

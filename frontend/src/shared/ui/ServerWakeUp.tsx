@@ -15,7 +15,7 @@ export function ServerWakeUp() {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-slate-900 px-4 py-2 text-xs text-white shadow-lg"
+      className="fixed inset-x-0 bottom-20 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] rounded-control bg-ink px-4 py-2.5 text-sm text-white shadow-lg lg:bottom-4"
     >
       Despertando el servidor de la demo, puede tardar unos segundos…
     </div>

@@ -1,50 +1,35 @@
-import { Alert } from '../../shared/ui/Alert'
-import { Button } from '../../shared/ui/Button'
-import { formatTime, formatWorkDate } from '../attendance/time'
-import { useReview, type PendingReview } from './api'
-
-const distance = (meters: number | null, radius: number) =>
-  meters === null ? '—' : `${meters.toLocaleString('es-PE')} m${meters > radius ? ' (fuera)' : ''}`
+import { MapPinCheck } from 'lucide-react'
+import { EmptyState } from '../../shared/ui/EmptyState'
+import { formatWorkDate } from '../attendance/time'
+import type { PendingReview } from './api'
+import { DistanceRuler } from './DistanceRuler'
+import { ReviewActions } from './ReviewActions'
 
 export function ReviewList({ reviews }: { reviews: PendingReview[] }) {
-  const review = useReview()
-
   if (reviews.length === 0)
-    return <p className="text-sm text-slate-500">No hay marcas pendientes de revisión.</p>
+    return (
+      <EmptyState
+        icon={MapPinCheck}
+        title="No hay marcas por revisar"
+        description="Aquí aparecen las marcas hechas fuera de la zona de cada sede."
+      />
+    )
 
   return (
-    <ul className="flex flex-col gap-3">
-      {review.error && <Alert>{review.error.message}</Alert>}
-      {reviews.map((r) => (
+    <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+      {reviews.map((review) => (
         <li
-          key={r.id}
-          className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-white p-4 ring-1 ring-slate-200"
+          key={review.id}
+          className="flex flex-col justify-between gap-5 rounded-panel border border-line bg-surface p-5"
         >
           <div>
-            <p className="font-medium">
-              {r.fullName} · <span className="capitalize">{formatWorkDate(r.workDate)}</span>
+            <h2 className="text-lg font-bold">{review.fullName}</h2>
+            <p className="mb-4 text-sm text-muted">
+              {review.siteName}, {formatWorkDate(review.workDate)}
             </p>
-            <p className="text-sm text-slate-600">
-              {r.siteName} (radio {r.radiusMeters} m) · Entrada {formatTime(r.checkInAt)} a{' '}
-              {distance(r.checkInDistanceMeters, r.radiusMeters)} · Salida{' '}
-              {formatTime(r.checkOutAt)} a {distance(r.checkOutDistanceMeters, r.radiusMeters)}
-            </p>
+            <DistanceRuler shift={review} radius={review.radiusMeters} />
           </div>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              disabled={review.isPending}
-              onClick={() => review.mutate({ id: r.id, approve: false })}
-            >
-              Rechazar
-            </Button>
-            <Button
-              disabled={review.isPending}
-              onClick={() => review.mutate({ id: r.id, approve: true })}
-            >
-              Aprobar
-            </Button>
-          </div>
+          <ReviewActions shiftId={review.id} />
         </li>
       ))}
     </ul>

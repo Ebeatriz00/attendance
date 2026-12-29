@@ -4,7 +4,7 @@ export class ValidationError extends Error {
   readonly errors: Record<string, string[]>
 
   constructor(errors: Record<string, string[]>) {
-    super('One or more validation errors occurred.')
+    super('Revisa los datos ingresados.')
     this.errors = errors
   }
 }

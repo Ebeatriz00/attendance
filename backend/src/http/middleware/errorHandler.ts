@@ -17,18 +17,18 @@ const isUniqueViolation = (error: unknown) =>
 
 function toProblem(error: unknown) {
   if (error instanceof ValidationError)
-    return { status: 400, title: 'Validation failed', detail: error.message, errors: error.errors }
+    return { status: 400, title: 'Datos inválidos', detail: error.message, errors: error.errors }
   if (error instanceof UnauthorizedError)
-    return { status: 401, title: 'Unauthorized', detail: error.message }
+    return { status: 401, title: 'No autorizado', detail: error.message }
   if (error instanceof NotFoundError)
-    return { status: 404, title: 'Not found', detail: error.message }
+    return { status: 404, title: 'No encontrado', detail: error.message }
   if (error instanceof ConflictError)
-    return { status: 409, title: 'Conflict', detail: error.message }
+    return { status: 409, title: 'Conflicto', detail: error.message }
   if (isUniqueViolation(error))
-    return { status: 409, title: 'Conflict', detail: 'The record already exists.' }
+    return { status: 409, title: 'Conflicto', detail: 'El registro ya existe.' }
   if (error instanceof DomainError)
-    return { status: 422, title: 'Business rule violated', detail: error.message }
-  return { status: 500, title: 'Unexpected error' }
+    return { status: 422, title: 'Regla de negocio incumplida', detail: error.message }
+  return { status: 500, title: 'Error inesperado' }
 }
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {

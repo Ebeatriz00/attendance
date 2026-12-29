@@ -29,7 +29,7 @@ export type MarkEvaluation = { distanceMeters: number; insideZone: boolean }
 export function evaluatePosition(site: Site, position: Position): MarkEvaluation {
   if (position.accuracyMeters > MAX_GPS_ACCURACY_METERS) {
     throw new DomainError(
-      `GPS accuracy is too low (${Math.round(position.accuracyMeters)} m). Move to an open area and try again.`,
+      `Tu GPS tiene ${Math.round(position.accuracyMeters)} m de error. Sal a un lugar abierto e inténtalo de nuevo.`,
     )
   }
 
@@ -40,9 +40,7 @@ export function evaluatePosition(site: Site, position: Position): MarkEvaluation
 export function checkIn(site: Site, position: Position, now: Date, today: Shift | null): Shift {
   if (today) {
     throw new DomainError(
-      today.checkOutAt
-        ? 'You already completed your shift today.'
-        : 'You already checked in today.',
+      today.checkOutAt ? 'Ya completaste tu jornada de hoy.' : 'Ya marcaste tu entrada de hoy.',
     )
   }
 
@@ -64,7 +62,7 @@ export function checkIn(site: Site, position: Position, now: Date, today: Shift 
 }
 
 export function checkOut(site: Site, position: Position, now: Date, shift: Shift): Shift {
-  if (shift.checkOutAt) throw new DomainError('You already completed your shift today.')
+  if (shift.checkOutAt) throw new DomainError('Ya completaste tu jornada de hoy.')
 
   const { distanceMeters, insideZone } = evaluatePosition(site, position)
 
@@ -83,8 +81,7 @@ export function workedMinutes(shift: Pick<Shift, 'checkInAt' | 'checkOutAt'>): n
 }
 
 export function review(shift: Shift, approve: boolean): Shift {
-  if (shift.reviewStatus !== 'pending')
-    throw new DomainError('Only pending shifts can be reviewed.')
+  if (shift.reviewStatus !== 'pending') throw new DomainError('Solo se revisan marcas pendientes.')
   return { ...shift, reviewStatus: approve ? 'approved' : 'rejected' }
 }
 

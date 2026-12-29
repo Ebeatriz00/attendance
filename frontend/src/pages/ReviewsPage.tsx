@@ -8,10 +8,7 @@ export function ReviewsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Marcas por revisar"
-        description="Marcas realizadas fuera del radio de la sede."
-      />
+      <PageHeader title="Por revisar" description="Marcas hechas fuera de la zona de la sede." />
       <QueryState query={reviews}>{(data) => <ReviewList reviews={data} />}</QueryState>
     </>
   )

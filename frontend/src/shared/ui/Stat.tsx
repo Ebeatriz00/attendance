@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react'
 import { cn } from './cn'
 
-export function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+type StatProps = { label: string; value: ReactNode; strong?: boolean }
+
+export function Stat({ label, value, strong }: StatProps) {
   return (
-    <div className="flex justify-between gap-4 py-1 text-sm">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className={cn('tabular-nums', strong && 'text-base font-semibold')}>{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+      <dt className={strong ? 'font-semibold' : 'text-muted'}>{label}</dt>
+      <dd className={cn('text-right tabular-nums', strong && 'text-base font-bold')}>{value}</dd>
     </div>
   )
 }

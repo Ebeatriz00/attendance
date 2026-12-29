@@ -31,7 +31,7 @@ const toUserResponse = (user: UserWithSite) => ({
 export async function login(deps: Deps, input: { email: string; password: string }) {
   const user = await findUser(deps, { email: input.email })
   if (!user || !(await verifyPassword(input.password, user.passwordHash))) {
-    throw new UnauthorizedError('Invalid email or password.')
+    throw new UnauthorizedError('Correo o contraseña incorrectos.')
   }
 
   const token = await deps.tokens.issue({ sub: user.id, role: user.role }, deps.now())
@@ -44,6 +44,6 @@ export async function login(deps: Deps, input: { email: string; password: string
 
 export async function getCurrentUser(deps: Deps, userId: string) {
   const user = await findUser(deps, { id: userId })
-  if (!user) throw new NotFoundError('User')
+  if (!user) throw new NotFoundError('el usuario')
   return toUserResponse(user)
 }

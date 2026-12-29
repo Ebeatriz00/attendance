@@ -87,7 +87,7 @@ describe('marking attendance', () => {
       shift: { lateMinutes: 0, reviewStatus: 'not_required' },
     })
     expect(checkOut.body).toMatchObject({ action: 'check_out', shift: { workedMinutes: 570 } })
-    expect(third.body.detail).toContain('already completed')
+    expect(third.body.detail).toContain('Ya completaste')
   })
 
   it('lists the worker history', async () => {
@@ -105,6 +105,19 @@ describe('marking attendance', () => {
       .set('Authorization', supervisor)
       .send(atOffice)
       .expect(403)
+  })
+})
+
+describe('demo data', () => {
+  it('fills the following days and closes the shifts left open', async () => {
+    await ctx.seedAgain(new Date('2026-12-01T21:00:00-05:00'))
+    await ctx.seedAgain(new Date('2026-12-05T12:00:00-05:00'))
+    await ctx.seedAgain(new Date('2026-12-05T12:00:00-05:00'))
+    const rows = await ctx.demoShifts()
+
+    expect(rows.filter((r) => r.workDate === '2026-12-05').length).toBeGreaterThan(4)
+    expect(rows.filter((r) => r.workDate < '2026-12-05').every((r) => r.checkOutAt)).toBe(true)
+    expect(rows.every((r) => r.checkInAt <= new Date('2026-12-05T12:00:00-05:00'))).toBe(true)
   })
 })
 

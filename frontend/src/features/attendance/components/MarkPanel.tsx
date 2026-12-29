@@ -1,33 +1,64 @@
+import { LocateFixed, LogIn, LogOut, CircleCheck } from 'lucide-react'
 import { useState } from 'react'
-import { useSession } from '../../../shared/auth/session'
+import { notify } from '../../../shared/feedback/toasts'
 import { Alert } from '../../../shared/ui/Alert'
-import { Card } from '../../../shared/ui/Card'
-import { cn } from '../../../shared/ui/cn'
+import { Button } from '../../../shared/ui/Button'
 import { useMark } from '../api'
 import { currentPosition } from '../geolocation'
-import { formatTime, todayInLima } from '../time'
-import type { Shift } from '../types'
+import { Radar } from '../radar/Radar'
+import { distanceOf, MAX_ACCURACY_METERS, offsetOf, positionAt, type Offset } from '../radar/offset'
+import { formatLongDate, formatTime, todayInLima } from '../time'
+import type { MarkResult, Position, Shift, Site } from '../types'
+import { LiveClock } from './LiveClock'
 
-const actionLabel = (today: Shift | undefined) =>
-  !today ? 'Marcar entrada' : !today.checkOutAt ? 'Marcar salida' : 'Jornada completa'
+const actionOf = (today: Shift | undefined) =>
+  !today
+    ? { label: 'Marcar entrada', icon: LogIn }
+    : !today.checkOutAt
+      ? { label: 'Marcar salida', icon: LogOut }
+      : { label: 'Jornada completa', icon: CircleCheck }
 
-export function MarkPanel({ today }: { today: Shift | undefined }) {
-  const site = useSession()?.user.site
+const announce = ({ action, shift }: MarkResult) =>
+  notify.success(
+    action === 'check_in'
+      ? `Entrada registrada a las ${formatTime(shift.checkInAt)}`
+      : `Salida registrada a las ${formatTime(shift.checkOutAt)}`,
+  )
+
+export function MarkPanel({ site, today }: { site: Site; today: Shift | undefined }) {
   const mark = useMark()
-  const [simulate, setSimulate] = useState(true)
+  const [position, setPosition] = useState<Position>(() =>
+    positionAt(site, { east: 45, north: 30 }),
+  )
+  const [real, setReal] = useState(false)
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState<string>()
-  const done = !!today?.checkOutAt
 
-  const submit = async () => {
+  const offset = offsetOf(site, position)
+  const distance = distanceOf(offset)
+  const inside = distance <= site.radiusMeters
+  const done = !!today?.checkOutAt
+  const busy = locating || mark.isPending
+  const { label, icon: Icon } = actionOf(today)
+
+  const move = (next: Offset) => {
+    setReal(false)
+    setError(undefined)
+    setPosition(positionAt(site, next))
+  }
+
+  const locate = async () => {
     setError(undefined)
     setLocating(true)
     try {
-      const position =
-        simulate && site
-          ? { latitude: site.latitude, longitude: site.longitude, accuracyMeters: 10 }
-          : await currentPosition()
-      mark.mutate(position)
+      const found = await currentPosition()
+      if (found.accuracyMeters > MAX_ACCURACY_METERS)
+        throw new Error(
+          `Tu GPS tiene ${Math.round(found.accuracyMeters)} m de error. Sal a un lugar abierto e inténtalo de nuevo.`,
+        )
+      setReal(true)
+      setPosition(found)
+      return found
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -35,48 +66,64 @@ export function MarkPanel({ today }: { today: Shift | undefined }) {
     }
   }
 
+  const submit = async () => {
+    const current = real ? await locate() : position
+    if (current) mark.mutate(current, { onSuccess: announce })
+  }
+
   return (
-    <Card className="flex flex-col items-center gap-4 text-center">
-      <div>
-        <p className="text-sm text-slate-500">{site?.name ?? 'Sin sede asignada'}</p>
-        <p className="text-xs text-slate-400">{todayInLima()}</p>
+    <section className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+      <div className="flex flex-col gap-7">
+        <div>
+          <h1 className="text-2xl font-bold">{site.name}</h1>
+          <p className="text-muted first-letter:capitalize">
+            {formatLongDate(todayInLima())}, {site.address}
+          </p>
+        </div>
+        <LiveClock site={site} today={today} />
+        <div>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={done || busy}
+            className="flex min-h-24 w-full items-center justify-center gap-4 rounded-panel bg-sign px-6 text-2xl font-extrabold text-ink shadow-[0_6px_0_var(--color-sign-dark)] transition enabled:hover:brightness-105 enabled:active:translate-y-1 enabled:active:shadow-[0_2px_0_var(--color-sign-dark)] disabled:bg-line disabled:text-muted disabled:shadow-none sm:text-3xl"
+          >
+            <Icon className="size-8" strokeWidth={2.5} aria-hidden />
+            {busy ? 'Un momento…' : label}
+          </button>
+          {!done && (
+            <p className="mt-5 text-lg">
+              {inside ? (
+                <>
+                  Estás en la zona, a <strong>{distance} m</strong> de la sede.
+                </>
+              ) : (
+                <>
+                  Estás fuera de la zona, a <strong>{distance.toLocaleString('es-PE')} m</strong>.
+                  Puedes marcar, pero tu supervisor tendrá que revisarlo.
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        {(error || mark.error) && <Alert>{error ?? mark.error?.message}</Alert>}
       </div>
-      <button
-        onClick={submit}
-        disabled={done || locating || mark.isPending}
-        className={cn(
-          'size-44 rounded-full text-lg font-semibold text-white shadow-lg transition focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-brand-500',
-          done
-            ? 'bg-slate-300'
-            : today
-              ? 'bg-slate-900 hover:bg-slate-700'
-              : 'bg-brand-500 hover:bg-brand-600',
+      <div className="mx-auto w-full max-w-lg">
+        <Radar radius={site.radiusMeters} offset={offset} disabled={done || busy} onMove={move} />
+        {!done && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+            <p className="flex-1 basis-52">
+              {real
+                ? 'Usando tu ubicación real. Arrastra el punto para volver a simular.'
+                : 'Es una demo: arrastra el punto para simular dónde estás.'}
+            </p>
+            <Button variant="secondary" loading={locating} onClick={locate}>
+              <LocateFixed className="size-4" aria-hidden />
+              Usar mi ubicación
+            </Button>
+          </div>
         )}
-      >
-        {locating || mark.isPending ? 'Ubicando…' : actionLabel(today)}
-      </button>
-      {today && (
-        <p className="text-sm text-slate-600">
-          Entrada {formatTime(today.checkInAt)} · Salida {formatTime(today.checkOutAt)}
-        </p>
-      )}
-      <label className="flex items-center gap-2 text-xs text-slate-500">
-        <input
-          type="checkbox"
-          className="accent-brand-500"
-          checked={simulate}
-          onChange={(e) => setSimulate(e.target.checked)}
-        />
-        Simular que estoy en la sede (solo demo)
-      </label>
-      {(error || mark.error) && <Alert>{error ?? mark.error?.message}</Alert>}
-      {mark.data?.shift.reviewStatus === 'pending' && (
-        <p className="text-sm text-amber-700">
-          Marcaste a{' '}
-          {mark.data.shift.checkOutDistanceMeters ?? mark.data.shift.checkInDistanceMeters} m de la
-          sede. Tu supervisor revisará la marca.
-        </p>
-      )}
-    </Card>
+      </div>
+    </section>
   )
 }

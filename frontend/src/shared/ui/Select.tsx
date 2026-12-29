@@ -1,5 +1,7 @@
 import { useId, type SelectHTMLAttributes } from 'react'
 import { cn } from './cn'
+import { fieldControl, fieldLabel } from './field'
+import { FieldError } from './FieldError'
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string
@@ -9,19 +11,18 @@ type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
 
 export function Select({ label, error, options, className, ...props }: SelectProps) {
   const id = useId()
+  const errorId = `${id}-error`
 
   return (
-    <div className={cn('flex flex-col gap-1', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-slate-700">
+    <div className={cn('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className={fieldLabel}>
         {label}
       </label>
       <select
         id={id}
         aria-invalid={!!error}
-        className={cn(
-          'rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-500',
-          error ? 'border-red-400' : 'border-slate-300',
-        )}
+        aria-describedby={error ? errorId : undefined}
+        className={fieldControl(error)}
         {...props}
       >
         {options.map((option) => (
@@ -30,7 +31,7 @@ export function Select({ label, error, options, className, ...props }: SelectPro
           </option>
         ))}
       </select>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      <FieldError id={errorId} error={error} />
     </div>
   )
 }

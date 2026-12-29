@@ -63,7 +63,7 @@ describe('checkIn', () => {
   it('rejects a second check-in on the same day', () => {
     const shift = checkIn(site, atSite, lima('08:00'), null)
 
-    expect(() => checkIn(site, atSite, lima('09:00'), shift)).toThrow('already checked in')
+    expect(() => checkIn(site, atSite, lima('09:00'), shift)).toThrow('Ya marcaste tu entrada')
   })
 })
 

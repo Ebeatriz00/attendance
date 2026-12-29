@@ -2,14 +2,14 @@ import type { ReviewStatus } from './types'
 
 export const reviewLabels: Record<ReviewStatus, string> = {
   not_required: 'En zona',
-  pending: 'Fuera de zona · por revisar',
-  approved: 'Fuera de zona · aprobado',
-  rejected: 'Fuera de zona · rechazado',
+  pending: 'Por revisar',
+  approved: 'Aprobada',
+  rejected: 'Rechazada',
 }
 
 export const reviewTones = {
   not_required: 'success',
-  pending: 'info',
+  pending: 'warning',
   approved: 'neutral',
-  rejected: 'neutral',
+  rejected: 'danger',
 } as const

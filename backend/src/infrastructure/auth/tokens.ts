@@ -36,7 +36,7 @@ export function createTokenService(secret: string) {
         })
         return claims.parse(payload)
       } catch {
-        throw new UnauthorizedError('Invalid or expired token.')
+        throw new UnauthorizedError('Tu sesión venció. Vuelve a entrar.')
       }
     },
   }

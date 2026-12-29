@@ -8,7 +8,7 @@ export const authenticate =
   ({ tokens, now }: Pick<Deps, 'tokens' | 'now'>): RequestHandler =>
   async (req, res, next) => {
     const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]
-    if (!token) throw new UnauthorizedError('Missing bearer token.')
+    if (!token) throw new UnauthorizedError('Inicia sesión para continuar.')
     res.locals.user = await tokens.verify(token, now())
     next()
   }
@@ -17,7 +17,10 @@ export const requireRole =
   (...roles: Role[]): RequestHandler =>
   (_req, res, next) => {
     if (!roles.includes(currentUser(res).role)) {
-      res.status(403).type('application/problem+json').json({ status: 403, title: 'Forbidden' })
+      res
+        .status(403)
+        .type('application/problem+json')
+        .json({ status: 403, title: 'No tienes permiso para esta acción' })
       return
     }
     next()

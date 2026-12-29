@@ -2,7 +2,7 @@
 
 Los colaboradores marcan entrada y salida desde el celular. La API valida la precisión del GPS y la distancia a su sede, calcula tardanzas en hora de Lima y envía a revisión las marcas fuera de zona. Los supervisores ven el tablero del día y aprueban o rechazan esas marcas.
 
-> Demo de portafolio con datos ficticios, construida desde cero. Para probarla desde cualquier lugar, la pantalla de marcación permite simular que estás en la sede.
+> Demo de portafolio con datos ficticios, construida desde cero. Para probarla desde cualquier lugar, la pantalla de marcación permite simular dónde estás.
 
 **Demo:** https://attendance.erika-fasanando.com · **API:** https://api-attendance.erika-fasanando.com
 
@@ -14,12 +14,25 @@ Los colaboradores marcan entrada y salida desde el celular. La API valida la pre
 
 Contraseña: `Demo123!`
 
+## Experiencia
+
+![Jornada del equipo en vivo, por sede](docs/screenshots/team.png)
+
+- **Radar de la sede:** el colaborador ve su posición frente a la zona permitida y sabe si su marca irá a revisión antes de hacerla. En la demo se arrastra el punto, o se usa la ubicación real.
+- **Jornada en vivo:** una línea de tiempo por persona con la hora de entrada, la tolerancia, la tardanza y las marcas fuera de zona. Se actualiza cada minuto.
+- **Revisión con contexto:** cada marca pendiente muestra a qué distancia se hizo frente al radio de la sede.
+- **Mis jornadas:** el historial del colaborador en la misma línea de tiempo.
+- **Buscador global** con `Ctrl K`.
+
+<img src="docs/screenshots/mark-mobile.png" alt="Marcación en el celular con el radar de la sede" width="280">
+
 ## Qué muestra
 
 - **Backend en Node.js + TypeScript** (Express 5, Drizzle ORM, Zod, `jose`), con la misma separación por capas que los demos en .NET.
 - **Reglas en funciones puras** (`src/domain`): distancia haversine, precisión mínima de GPS, tolerancia de tardanza y fecha laboral en `America/Lima`.
 - **Integridad en la base:** índice único `(usuario, fecha)` contra dobles marcas simultáneas y `UPDATE … WHERE check_out_at IS NULL` para cerrar la jornada una sola vez.
 - **Errores en formato `ProblemDetails`**, igual que las APIs .NET, para que el mismo cliente HTTP del frontend sirva en todos los demos.
+- **Datos de ejemplo siempre al día:** al iniciar sesión se completan las marcas de los últimos 14 días, sin tareas programadas que mantengan activa la base.
 - **Contraseñas con `scrypt`** de Node, sin dependencias.
 - **Frontend mobile-first** con un solo botón que cambia según el estado del día.
 

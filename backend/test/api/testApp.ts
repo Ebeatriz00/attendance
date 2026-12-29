@@ -42,6 +42,11 @@ export async function createTestApp(start: Date) {
         .expect(200)
       return `Bearer ${response.body.accessToken}`
     },
+    seedAgain: (now: Date) => seed(database.db, now),
+    demoShifts: async () =>
+      (await database.db.query.shifts.findMany({ with: { user: true } })).filter(({ user }) =>
+        user.email.startsWith('worker'),
+      ),
     async close() {
       await database.pool.end()
       await admin.query(`DROP DATABASE ${name}`)

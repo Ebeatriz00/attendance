@@ -1,12 +1,20 @@
+import { Compass } from 'lucide-react'
 import { Link } from 'react-router'
+import { EmptyState } from '../shared/ui/EmptyState'
 
 export function NotFoundPage() {
   return (
-    <div className="py-24 text-center">
-      <h1 className="text-2xl font-semibold">Página no encontrada</h1>
-      <Link to="/" className="mt-4 inline-block text-brand-600 hover:underline">
-        Volver al inicio
-      </Link>
-    </div>
+    <main className="grid min-h-dvh place-items-center p-4">
+      <EmptyState
+        icon={Compass}
+        title="Esta página no existe"
+        description="El enlace puede estar incompleto o la página cambió de lugar."
+        action={
+          <Link to="/" className="font-medium text-accent-600 underline underline-offset-4">
+            Volver al inicio
+          </Link>
+        }
+      />
+    </main>
   )
 }

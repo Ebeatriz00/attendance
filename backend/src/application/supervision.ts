@@ -62,7 +62,7 @@ export async function reviewShift(
   input: { approve: boolean; note?: string },
 ) {
   const row = await deps.db.query.shifts.findFirst({ where: eq(shifts.id, shiftId) })
-  if (!row) throw new NotFoundError('Shift')
+  if (!row) throw new NotFoundError('la jornada')
 
   const reviewed = review(toShift(row), input.approve)
   const [updated] = await deps.db
@@ -74,7 +74,7 @@ export async function reviewShift(
     })
     .where(and(eq(shifts.id, shiftId), eq(shifts.reviewStatus, 'pending')))
     .returning()
-  if (!updated) throw new ConflictError('The shift was already reviewed.')
+  if (!updated) throw new ConflictError('La marca ya fue revisada.')
 
   return toShiftResponse(updated)
 }

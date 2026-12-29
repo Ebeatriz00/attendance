@@ -15,3 +15,14 @@ export type Shift = {
 export type Position = { latitude: number; longitude: number; accuracyMeters: number }
 
 export type MarkResult = { action: 'check_in' | 'check_out'; shift: Shift }
+
+export type Site = {
+  id: string
+  name: string
+  address: string
+  latitude: number
+  longitude: number
+  radiusMeters: number
+  shiftStart: string
+  toleranceMinutes: number
+}

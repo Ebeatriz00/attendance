@@ -1,12 +1,74 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-500: #2f6fed;
-  --color-brand-600: #2459c9;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-canvas: #f2f2f8;
+  --color-surface: #ffffff;
+  --color-ink: #1b1a4b;
+  --color-muted: #565579;
+  --color-line: #d7d7e6;
+  --color-nav: #23226b;
+  --color-nav-ink: #ffffff;
+  --color-brand-50: #ececfb;
+  --color-brand-500: #34329b;
+  --color-brand-600: #23226b;
+  --color-accent-50: #ececfb;
+  --color-accent-600: #4a47c9;
+  --color-sign: #ffc800;
+  --color-sign-dark: #e6b400;
+  --color-late: #b87a00;
+  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --radius-control: 0.5rem;
+  --radius-panel: 0.75rem;
+  --animate-toast: toast 0.25s ease-out;
+  --animate-drawer: drawer 0.25s ease-out;
+
+  --animate-beacon: ping-out 2.4s ease-out infinite;
+
+  @keyframes ping-out {
+    from {
+      opacity: 0.7;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.9);
+    }
+  }
+
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  @keyframes drawer {
+    from {
+      transform: translateX(100%);
+    }
+  }
 }
 
-body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-600;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

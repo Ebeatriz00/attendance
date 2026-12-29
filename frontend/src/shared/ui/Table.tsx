@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { cn } from './cn'
 
 export type Column<T> = {
@@ -8,58 +9,84 @@ export type Column<T> = {
 }
 
 type TableProps<T> = {
+  caption: string
   columns: Column<T>[]
   rows: T[]
   rowKey: (row: T) => string
-  onRowClick?: (row: T) => void
-  empty?: string
+  rowHref?: (row: T) => string
+  empty?: ReactNode
 }
 
+const alignment = (align?: 'left' | 'right') =>
+  align === 'right' ? 'whitespace-nowrap sm:text-right tabular-nums' : 'sm:text-left'
+
 export function Table<T>({
+  caption,
   columns,
   rows,
   rowKey,
-  onRowClick,
+  rowHref,
   empty = 'Sin registros',
 }: TableProps<T>) {
+  if (rows.length === 0) return empty
+
+  const content = (column: Column<T>, index: number, row: T) =>
+    rowHref && index === 0 ? (
+      <Link to={rowHref(row)} className="after:absolute after:inset-0">
+        {column.cell(row)}
+      </Link>
+    ) : (
+      column.cell(row)
+    )
+
   return (
-    <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200">
-      <table className="w-full bg-white text-sm">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-          <tr>
+    <div className="overflow-x-auto rounded-panel border border-line bg-surface">
+      <table role="table" className="block w-full text-sm sm:table">
+        <caption className="sr-only">{caption}</caption>
+        <thead
+          role="rowgroup"
+          className="hidden border-b border-line text-muted sm:table-header-group"
+        >
+          <tr role="row">
             {columns.map((column) => (
               <th
                 key={column.header}
-                className={cn(
-                  'px-4 py-3 font-medium',
-                  column.align === 'right' ? 'text-right' : 'text-left',
-                )}
+                role="columnheader"
+                className={cn('px-4 py-3 align-bottom font-medium', alignment(column.align))}
               >
                 {column.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
-                {empty}
-              </td>
-            </tr>
-          )}
+        <tbody role="rowgroup" className="block divide-y divide-line sm:table-row-group">
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
-              onClick={onRowClick && (() => onRowClick(row))}
-              className={cn(onRowClick && 'cursor-pointer hover:bg-slate-50')}
+              role="row"
+              className={cn(
+                'relative block px-4 py-3 sm:table-row',
+                rowHref && 'transition-colors hover:bg-accent-50',
+              )}
             >
-              {columns.map((column) => (
+              {columns.map((column, index) => (
                 <td
                   key={column.header}
-                  className={cn('px-4 py-3', column.align === 'right' && 'text-right tabular-nums')}
+                  role="cell"
+                  className={cn(
+                    'flex items-baseline justify-between gap-4 py-1 text-right sm:table-cell sm:px-4 sm:py-3.5',
+                    alignment(column.align),
+                  )}
                 >
-                  {column.cell(row)}
+                  <span
+                    aria-hidden
+                    className={cn('text-left text-muted sm:hidden', index === 0 && 'hidden')}
+                  >
+                    {column.header}
+                  </span>
+                  <span className={cn(index === 0 && 'max-sm:text-base max-sm:font-semibold')}>
+                    {content(column, index, row)}
+                  </span>
                 </td>
               ))}
             </tr>
